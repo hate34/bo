@@ -1,32 +1,38 @@
-name: Build Mod
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
+    id 'maven-publish'
+}
 
-on:
-  push:
-    branches: [ "main" ]
-  workflow_dispatch:
+version = project.mod_version
+group = project.maven_group
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+base {
+    archivesName = project.archives_base_name
+}
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+repositories {
+    mavenCentral()
+}
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          java-version: '25'
-          distribution: 'temurin'
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+}
 
-      - name: Grant execute permission to gradlew
-        run: chmod +x gradlew
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+}
 
-      - name: Build JAR with Gradle
-        run: ./gradlew build
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
 
-      - name: Upload JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: mod-compilata
-          path: build/libs/*.jar
+jar {
+    inputs.property "archivesName", project.base.archivesName
+
+    from("LICENSE") {
+        rename { "${it}_${inputs.properties.archivesName}" }
+    }
+}
