@@ -1,38 +1,36 @@
-plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
-    id 'maven-publish'
-}
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
 
-version = project.mod_version
-group = project.maven_group
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-base {
-    archivesName = project.archives_base_name
-}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-repositories {
-    mavenCentral()
-}
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: "25"
+          distribution: "temurin"
+          cache: "gradle"
 
-dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-}
+      - name: Grant execute permission to gradlew
+        run: chmod +x gradlew
 
-tasks.withType(JavaCompile).configureEach {
-    it.options.release = 25
-}
+      - name: Build with Gradle
+        run: ./gradlew build
 
-java {
-    withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
-}
-
-jar {
-    inputs.property "archivesName", project.base.archivesName
-
-    from("LICENSE") {
-        rename { "${it}_${inputs.properties.archivesName}" }
-    }
-}
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: minecraft-26.2-build
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-dev.jar
