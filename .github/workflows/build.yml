@@ -1,36 +1,30 @@
+name: ProtocolLib full build lifecycle
+
 on:
   push:
-    branches: [ "main" ]
+    branches-ignore:
+      - 'gh-pages'
   pull_request:
-    branches: [ "main" ]
-  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v4
+      - name: Setup java
+        uses: actions/setup-java@v6
         with:
-          java-version: "25"
-          distribution: "temurin"
-          cache: "gradle"
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'gradle'
 
-      - name: Grant execute permission to gradlew
-        run: chmod +x gradlew
+      - name: Run gradle build lifecycle
+        run: ./gradlew build shadowJar --no-daemon
 
-      - name: Build with Gradle
-        run: ./gradlew build
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+      - name: Upload plugin file
+        uses: actions/upload-artifact@v7
         with:
-          name: minecraft-26.2-build
-          path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
-            !build/libs/*-dev.jar
+          name: ProtocolLib
+          path: build/libs/ProtocolLib.jar
